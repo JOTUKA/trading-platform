@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { loadBranding } from "./theme/loadBranding";
 import { AuthProvider, useAuth } from "./context/AuthContext";
-import Header from "./components/Header";
+import AuthLayout from "./components/AuthLayout";
+import AppLayout from "./components/AppLayout";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
-import Dashboard from "./pages/Dashboard";
+import Home from "./pages/Home";
+import ComingSoon from "./pages/ComingSoon";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -13,10 +15,10 @@ function Protected({ children }) {
   return user ? children : <Navigate to="/login" replace />;
 }
 
-function Home() {
+function GuestOnly({ children }) {
   const { user, loading } = useAuth();
   if (loading) return null;
-  return <Navigate to={user ? "/dashboard" : "/login"} replace />;
+  return user ? <Navigate to="/dashboard" replace /> : children;
 }
 
 export default function App() {
@@ -33,13 +35,22 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Header tenant={tenant} />
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route element={<GuestOnly><AuthLayout tenant={tenant} /></GuestOnly>}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+          </Route>
+
+          <Route element={<Protected><AppLayout tenant={tenant} /></Protected>}>
+            <Route path="/dashboard" element={<Home />} />
+            <Route path="/trade" element={<ComingSoon title="Trade" text="The trading terminal is coming in the next phase." />} />
+            <Route path="/bots" element={<ComingSoon title="Bots" text="The bot marketplace is coming soon." />} />
+            <Route path="/portfolio" element={<ComingSoon title="Portfolio" text="Your open and closed trades will appear here." />} />
+            <Route path="/wallet" element={<ComingSoon title="Wallet" text="M-Pesa, card and crypto deposits are coming in the payments phase." />} />
+            <Route path="/referrals" element={<ComingSoon title="Referrals" text="Your referral tree and earnings will appear here." />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>
