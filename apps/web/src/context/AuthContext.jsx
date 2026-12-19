@@ -30,11 +30,18 @@ export function AuthProvider({ children }) {
     setToken(d.token);
   };
 
-  const login = async (email, password) =>
-    authenticate(await api("/auth/login", { method: "POST", body: { email, password } }));
+  // Returns { requires2fa, challenge } when a second step is needed
+  const login = async (email, password, captchaToken) => {
+    const d = await api("/auth/login", { method: "POST", body: { email, password, captchaToken } });
+    if (d.requires2fa) return d;
+    authenticate(d);
+    return d;
+  };
 
-  const signup = async (fields) =>
-    authenticate(await api("/auth/signup", { method: "POST", body: fields }));
+  const verify2fa = async (challenge, code) =>
+    authenticate(await api("/auth/2fa/verify", { method: "POST", body: { challenge, code } }));
+
+  const signup = async (fields) => authenticate(await api("/auth/signup", { method: "POST", body: fields }));
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -43,7 +50,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, verify2fa, signup, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Captcha from "../components/Captcha";
 
 export default function Signup() {
   const { signup } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [form, setForm] = useState({ fullName: "", email: "", password: "", ref: params.get("ref") || "" });
+  const [captcha, setCaptcha] = useState("");
+  const [reset, setReset] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -17,10 +20,11 @@ export default function Signup() {
     setError("");
     setBusy(true);
     try {
-      await signup(form);
+      await signup({ ...form, captchaToken: captcha });
       navigate("/dashboard");
     } catch (err) {
       setError(err.message);
+      setReset((n) => n + 1);
     } finally {
       setBusy(false);
     }
@@ -38,8 +42,9 @@ export default function Signup() {
       <input className="input" type="password" value={form.password} onChange={set("password")} required minLength={8} />
       <label>Referral code (optional)</label>
       <input className="input" value={form.ref} onChange={set("ref")} />
+      <Captcha onToken={setCaptcha} resetKey={reset} />
       <button className="btn" disabled={busy}>{busy ? "Please wait..." : "Sign up"}</button>
-      <p className="muted">Already registered? <Link to="/login">Log in</Link></p>
+      <p className="muted" style={{ marginTop: 14 }}>Already registered? <Link to="/login">Log in</Link></p>
     </form>
   );
 }

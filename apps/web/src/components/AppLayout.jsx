@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Home, TrendingUp, Bot, Briefcase, Wallet, Users, LogOut, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
@@ -56,7 +56,7 @@ export default function AppLayout({ tenant }) {
             <strong>{money}</strong>
           </div>
           <button className="btn btn-sm" onClick={() => navigate("/wallet")}>Deposit</button>
-          <div className="avatar" title={user.email}>{initial}</div>
+          <Link to="/profile" className="avatar" title="Profile and security">{initial}</Link>
           <button className="btn btn-ghost" onClick={logout} title="Log out"><LogOut size={20} /></button>
         </header>
         <main className="content">
@@ -66,4 +66,5 @@ export default function AppLayout({ tenant }) {
     </div>
   );
 }
+
 

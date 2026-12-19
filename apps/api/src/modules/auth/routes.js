@@ -5,12 +5,17 @@ import crypto from "crypto";
 import { OAuth2Client } from "google-auth-library";
 import { pool } from "../../db/index.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { requireHuman } from "../../middleware/human.js";
+import { audit } from "../../lib/audit.js";
+import { checkSecondFactor } from "../security/service.js";
 
 const router = Router();
 const google = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12); // keeps login timing the same for unknown emails
 
-const sign = (u) =>
-  jwt.sign({ sub: u.id, tid: u.tenant_id, role: u.role }, process.env.JWT_SECRET, { expiresIn: "7d" });
+const sign = (u) => jwt.sign({ sub: u.id, tid: u.tenant_id, role: u.role }, process.env.JWT_SECRET, { expiresIn: "1d" });
+const challengeToken = (u) =>
+  jwt.sign({ sub: u.id, tid: u.tenant_id, purpose: "2fa" }, process.env.JWT_SECRET, { expiresIn: "5m" });
 
 const publicUser = (u) => ({
   id: u.id,
@@ -19,17 +24,34 @@ const publicUser = (u) => ({
   role: u.role,
   emailVerified: u.email_verified,
   referralCode: u.referral_code,
+  totpEnabled: u.totp_enabled,
+  kycStatus: u.kyc_status,
+  country: u.country ? u.country.trim() : null,
 });
 
 const newCode = () => crypto.randomBytes(4).toString("hex").toUpperCase();
+const isLocked = (u) => u.locked_until && u.locked_until > new Date();
+
+async function registerFailure(user) {
+  await pool.query(
+    `UPDATE users SET
+       failed_logins = CASE WHEN failed_logins + 1 >= 5 THEN 0 ELSE failed_logins + 1 END,
+       locked_until = CASE WHEN failed_logins + 1 >= 5 THEN now() + interval '15 minutes' ELSE locked_until END
+     WHERE id=$1`,
+    [user.id]
+  );
+}
+
+const clearFailures = (user) =>
+  pool.query("UPDATE users SET failed_logins=0, locked_until=NULL WHERE id=$1", [user.id]);
 
 async function createUser(tenantId, { email, fullName, passwordHash = null, googleId = null, verified = false, refCode }) {
   let referredBy = null;
   if (refCode) {
-    const r = await pool.query(
-      "SELECT id FROM users WHERE tenant_id=$1 AND referral_code=$2",
-      [tenantId, String(refCode).toUpperCase()]
-    );
+    const r = await pool.query("SELECT id FROM users WHERE tenant_id=$1 AND referral_code=$2", [
+      tenantId,
+      String(refCode).toUpperCase(),
+    ]);
     referredBy = r.rows[0]?.id || null;
   }
   for (let i = 0; i < 5; i++) {
@@ -48,7 +70,18 @@ async function createUser(tenantId, { email, fullName, passwordHash = null, goog
   throw new Error("Could not generate referral code");
 }
 
-router.post("/signup", async (req, res, next) => {
+// Completes a login: asks for a 2FA code if the account has one
+async function finishLogin(req, res, user, method) {
+  await clearFailures(user);
+  if (user.totp_enabled) {
+    await audit(req, "login_2fa_required", { userId: user.id });
+    return res.json({ requires2fa: true, challenge: challengeToken(user) });
+  }
+  await audit(req, "login", { userId: user.id, metadata: { method } });
+  return res.json({ token: sign(user), user: publicUser(user) });
+}
+
+router.post("/signup", requireHuman, async (req, res, next) => {
   try {
     const { email, password, fullName, ref } = req.body || {};
     const clean = String(email || "").trim().toLowerCase();
@@ -57,6 +90,7 @@ router.post("/signup", async (req, res, next) => {
 
     const hash = await bcrypt.hash(password, 12);
     const user = await createUser(req.tenant.id, { email: clean, fullName, passwordHash: hash, refCode: ref });
+    await audit(req, "signup", { userId: user.id });
     res.status(201).json({ token: sign(user), user: publicUser(user) });
   } catch (e) {
     if (e.code === "23505") return res.status(409).json({ error: "Email already registered" });
@@ -64,17 +98,53 @@ router.post("/signup", async (req, res, next) => {
   }
 });
 
-router.post("/login", async (req, res, next) => {
+router.post("/login", requireHuman, async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
-    const { rows } = await pool.query(
-      "SELECT * FROM users WHERE tenant_id=$1 AND email=$2",
-      [req.tenant.id, String(email || "").trim().toLowerCase()]
-    );
+    const clean = String(email || "").trim().toLowerCase();
+    const { rows } = await pool.query("SELECT * FROM users WHERE tenant_id=$1 AND email=$2", [req.tenant.id, clean]);
     const user = rows[0];
-    if (!user || !user.password_hash || !(await bcrypt.compare(password || "", user.password_hash))) {
+
+    if (user && isLocked(user)) {
+      await audit(req, "login_blocked_locked", { userId: user.id });
+      return res.status(429).json({ error: "Account temporarily locked after too many attempts. Try again in 15 minutes." });
+    }
+
+    const ok = await bcrypt.compare(String(password || ""), user?.password_hash || DUMMY_HASH);
+    if (!user || !user.password_hash || !ok) {
+      if (user) await registerFailure(user);
+      await audit(req, "login_failed", { userId: user?.id ?? null, metadata: { email: clean } });
       return res.status(401).json({ error: "Invalid email or password" });
     }
+    await finishLogin(req, res, user, "password");
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post("/2fa/verify", async (req, res, next) => {
+  try {
+    const { challenge, code } = req.body || {};
+    let p;
+    try {
+      p = jwt.verify(String(challenge || ""), process.env.JWT_SECRET);
+    } catch {
+      return res.status(401).json({ error: "Session expired. Please log in again." });
+    }
+    if (p.purpose !== "2fa" || p.tid !== req.tenant.id) return res.status(401).json({ error: "Invalid request" });
+
+    const { rows } = await pool.query("SELECT * FROM users WHERE id=$1 AND tenant_id=$2", [p.sub, req.tenant.id]);
+    const user = rows[0];
+    if (!user || !user.totp_enabled) return res.status(401).json({ error: "Invalid request" });
+    if (isLocked(user)) return res.status(429).json({ error: "Account temporarily locked. Try again in 15 minutes." });
+
+    if (!(await checkSecondFactor(user, code))) {
+      await registerFailure(user);
+      await audit(req, "2fa_failed", { userId: user.id });
+      return res.status(401).json({ error: "Invalid code" });
+    }
+    await clearFailures(user);
+    await audit(req, "login", { userId: user.id, metadata: { method: "2fa" } });
     res.json({ token: sign(user), user: publicUser(user) });
   } catch (e) {
     next(e);
@@ -93,15 +163,13 @@ router.post("/google", async (req, res, next) => {
     let user = found.rows[0];
 
     if (user) {
-      const upd = await pool.query(
-        "UPDATE users SET google_id=$1, email_verified=true WHERE id=$2 RETURNING *",
-        [p.sub, user.id]
-      );
+      const upd = await pool.query("UPDATE users SET google_id=$1, email_verified=true WHERE id=$2 RETURNING *", [p.sub, user.id]);
       user = upd.rows[0];
     } else {
       user = await createUser(req.tenant.id, { email, fullName: p.name, googleId: p.sub, verified: true, refCode: ref });
+      await audit(req, "signup", { userId: user.id, metadata: { method: "google" } });
     }
-    res.json({ token: sign(user), user: publicUser(user) });
+    await finishLogin(req, res, user, "google");
   } catch (e) {
     if (String(e.message).includes("Token used too late") || String(e.message).includes("Wrong recipient")) {
       return res.status(401).json({ error: "Invalid Google token" });

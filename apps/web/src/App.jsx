@@ -12,6 +12,7 @@ import Portfolio from "./pages/Portfolio";
 import Referrals from "./pages/Referrals";
 import Wallet from "./pages/Wallet";
 import Admin from "./pages/Admin";
+import Profile from "./pages/Profile";
 import ComingSoon from "./pages/ComingSoon";
 
 function Protected({ children }) {
@@ -53,6 +54,7 @@ export default function App() {
             <Route path="/bots" element={<ComingSoon title="Bots" text="The bot marketplace is coming soon." />} />
             <Route path="/wallet" element={<Wallet />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/referrals" element={<Referrals />} />
           </Route>
 
@@ -62,5 +64,6 @@ export default function App() {
     </BrowserRouter>
   );
 }
+
 
 
