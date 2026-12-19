@@ -7,6 +7,8 @@ const state = new Map(); // symbol -> { price, seq, buf: [{t, p}] }
 let seed = null;
 let wss = null;
 let running = false;
+const listeners = [];
+export const onTicks = (fn) => listeners.push(fn);
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -56,6 +58,7 @@ async function tick() {
       if (st.buf.length > BUFFER) st.buf.shift();
     }
     broadcast(rows);
+    for (const fn of listeners) fn(rows);
 
     const values = [];
     const params = [];
@@ -111,3 +114,4 @@ export function getRecentTicks(symbol, count = 120) {
   const st = state.get(symbol);
   return st ? st.buf.slice(-count) : null;
 }
+

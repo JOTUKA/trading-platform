@@ -26,4 +26,4 @@ export function nextPrice(prev, vol, seed, symbol, seq) {
   return Math.round(prev * Math.exp(-0.5 * s * s + s * z) * 100) / 100;
 }
 
-export const lastDigit = (price) => Math.round(price * 100) % 10;
+export * from "./contracts.js";

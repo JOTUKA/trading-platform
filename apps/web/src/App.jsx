@@ -7,6 +7,8 @@ import AppLayout from "./components/AppLayout";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Home from "./pages/Home";
+import Trade from "./pages/Trade";
+import Portfolio from "./pages/Portfolio";
 import ComingSoon from "./pages/ComingSoon";
 
 function Protected({ children }) {
@@ -43,9 +45,9 @@ export default function App() {
 
           <Route element={<Protected><AppLayout tenant={tenant} /></Protected>}>
             <Route path="/dashboard" element={<Home />} />
-            <Route path="/trade" element={<ComingSoon title="Trade" text="The trading terminal is coming in the next phase." />} />
+            <Route path="/trade" element={<Trade />} />
+            <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/bots" element={<ComingSoon title="Bots" text="The bot marketplace is coming soon." />} />
-            <Route path="/portfolio" element={<ComingSoon title="Portfolio" text="Your open and closed trades will appear here." />} />
             <Route path="/wallet" element={<ComingSoon title="Wallet" text="M-Pesa, card and crypto deposits are coming in the payments phase." />} />
             <Route path="/referrals" element={<ComingSoon title="Referrals" text="Your referral tree and earnings will appear here." />} />
           </Route>

@@ -123,3 +123,51 @@ h1, h2, h3, h4, p { margin: 0; }
   .bal-amount { font-size: 28px; }
   .balance-card { padding: 16px; }
 }
+
+.trade-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.select { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font-size: 15px; font-weight: 600; max-width: 100%; }
+.price-big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.trade { display: grid; grid-template-columns: 1fr 360px; gap: 16px; align-items: start; }
+.chart { width: 100%; height: auto; display: block; }
+.ticket { position: sticky; top: 80px; }
+
+.digits { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+.digit { text-align: center; }
+.digit small { font-size: 11px; color: var(--muted); }
+.digit-ring { display: grid; place-items: center; width: 36px; height: 36px; margin: 0 auto 4px; border-radius: 50%; border: 2px solid var(--border); font-weight: 700; }
+.digit-ring.hi { border-color: #12b76a; color: #027a48; }
+.digit-ring.lo { border-color: #f04438; color: #b42318; }
+.digit-ring.cur { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+.tabs { display: flex; gap: 6px; background: #f2f4f7; padding: 4px; border-radius: 10px; }
+.tabs button { flex: 1; border: 0; background: transparent; padding: 8px 4px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; color: var(--muted); }
+.tabs button.on { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(16,24,40,.1); }
+.field-label { font-size: 13px; font-weight: 600; color: #344054; margin: 16px 0 6px; }
+.digit-pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.digit-pick button { padding: 10px 0; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 15px; }
+.digit-pick button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.stepper { display: flex; align-items: center; gap: 8px; }
+.step { width: 42px; height: 42px; flex-shrink: 0; border: 1px solid var(--border); background: #fff; border-radius: 10px; display: grid; place-items: center; cursor: pointer; }
+.step-val { flex: 1; text-align: center; font-weight: 700; font-size: 16px; }
+.chips-row { display: flex; gap: 8px; margin-top: 8px; }
+.chip-btn { flex: 1; border: 1px solid var(--border); background: #fff; padding: 6px 0; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; }
+.buy-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.buy-btn { border: 0; border-radius: 10px; padding: 14px 8px; color: #fff; cursor: pointer; font-weight: 700; font-size: 15px; display: flex; flex-direction: column; gap: 2px; align-items: center; }
+.buy-btn small { font-weight: 500; opacity: .92; font-size: 12px; }
+.buy-btn.up { background: #12b76a; }
+.buy-btn.down { background: #f04438; }
+.buy-btn:disabled { opacity: .5; cursor: not-allowed; }
+.toast { padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; font-weight: 600; }
+.toast.won { background: #ecfdf3; color: #027a48; }
+.toast.lost { background: #fef3f2; color: #b42318; }
+.table th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+.table-wrap { overflow-x: auto; }
+
+@media (max-width: 900px) {
+  .trade { grid-template-columns: 1fr; }
+  .ticket { position: static; }
+  .price-big { font-size: 22px; }
+  .digit-ring { width: 28px; height: 28px; font-size: 13px; }
+  .digit small { font-size: 9px; }
+  .digits { gap: 2px; }
+}

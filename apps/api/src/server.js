@@ -7,6 +7,8 @@ import tenantRoutes from "./modules/tenants/routes.js";
 import authRoutes from "./modules/auth/routes.js";
 import walletRoutes from "./modules/wallet/routes.js";
 import marketRoutes from "./modules/markets/routes.js";
+import contractRoutes from "./modules/contracts/routes.js";
+import { registerSettlement } from "./modules/contracts/settlement.js";
 import { startTicker } from "./services/ticker.js";
 
 const app = express();
@@ -21,6 +23,7 @@ app.use("/api/tenant", tenantRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/wallet", walletRoutes);
 app.use("/api/markets", marketRoutes);
+app.use("/api/contracts", contractRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);
@@ -28,6 +31,7 @@ app.use((err, req, res, next) => {
 });
 
 const server = http.createServer(app);
+registerSettlement();
 await startTicker(server);
 
 const port = process.env.PORT || 4000;
