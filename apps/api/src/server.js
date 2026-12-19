@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { resolveTenant } from "./middleware/tenant.js";
 import tenantRoutes from "./modules/tenants/routes.js";
 import authRoutes from "./modules/auth/routes.js";
+import walletRoutes from "./modules/wallet/routes.js";
 
 const app = express();
 app.use(helmet());
@@ -16,6 +17,7 @@ app.get("/health", (req, res) => res.json({ ok: true, service: "api" }));
 app.use("/api", resolveTenant);
 app.use("/api/tenant", tenantRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/wallet", walletRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);
