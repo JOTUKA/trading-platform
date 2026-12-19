@@ -2,6 +2,7 @@ import { pool } from "../../db/index.js";
 import { lastDigit, isWin } from "@platform/engine";
 import { onTicks } from "../../services/ticker.js";
 import { ensureAccount, postTransaction } from "../ledger/service.js";
+import { payReferralCommissions } from "../referrals/service.js";
 
 async function settleSymbol({ symbol, price, ts }) {
   const client = await pool.connect();
@@ -44,6 +45,7 @@ async function settleSymbol({ symbol, price, ts }) {
           metadata: { contractId: c.id },
         });
       }
+      await payReferralCommissions(client, c);
     }
     await client.query("COMMIT");
   } catch (e) {
