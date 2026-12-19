@@ -1,3 +1,4 @@
+import http from "http";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -5,12 +6,13 @@ import { resolveTenant } from "./middleware/tenant.js";
 import tenantRoutes from "./modules/tenants/routes.js";
 import authRoutes from "./modules/auth/routes.js";
 import walletRoutes from "./modules/wallet/routes.js";
+import marketRoutes from "./modules/markets/routes.js";
+import { startTicker } from "./services/ticker.js";
 
 const app = express();
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
-
 
 app.get("/health", (req, res) => res.json({ ok: true, service: "api" }));
 
@@ -18,11 +20,15 @@ app.use("/api", resolveTenant);
 app.use("/api/tenant", tenantRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/wallet", walletRoutes);
+app.use("/api/markets", marketRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({ error: "Server error" });
 });
 
+const server = http.createServer(app);
+await startTicker(server);
+
 const port = process.env.PORT || 4000;
-app.listen(port, () => console.log(`API running on http://localhost:${port}`));
+server.listen(port, () => console.log(`API running on http://localhost:${port}`));

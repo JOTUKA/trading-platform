@@ -1,7 +1,7 @@
-const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
+import { API_URL } from "./config";
 
 export async function api(path, { method = "GET", body, token } = {}) {
-  const res = await fetch(`${API}/api${path}`, {
+  const res = await fetch(`${API_URL}/api${path}`, {
     method,
     headers: {
       "Content-Type": "application/json",
