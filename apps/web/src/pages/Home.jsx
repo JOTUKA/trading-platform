@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 import BalanceCard from "../components/BalanceCard";
 import MarketCards from "../components/MarketCards";
 
-const KIND = { dev_credit: "Test funds", deposit: "Deposit", withdrawal: "Withdrawal", stake: "Trade stake", payout: "Trade payout", referral: "Referral commission" };
+const KIND = { dev_credit: "Test funds", deposit: "Deposit", withdrawal: "Withdrawal", withdrawal_refund: "Withdrawal refunded", stake: "Trade stake", payout: "Trade payout", referral: "Referral commission" };
 const fmt = (n) => new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
 export default function Home() {
@@ -76,3 +76,4 @@ export default function Home() {
     </div>
   );
 }
+

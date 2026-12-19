@@ -10,6 +10,8 @@ import Home from "./pages/Home";
 import Trade from "./pages/Trade";
 import Portfolio from "./pages/Portfolio";
 import Referrals from "./pages/Referrals";
+import Wallet from "./pages/Wallet";
+import Admin from "./pages/Admin";
 import ComingSoon from "./pages/ComingSoon";
 
 function Protected({ children }) {
@@ -49,7 +51,8 @@ export default function App() {
             <Route path="/trade" element={<Trade />} />
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/bots" element={<ComingSoon title="Bots" text="The bot marketplace is coming soon." />} />
-            <Route path="/wallet" element={<ComingSoon title="Wallet" text="M-Pesa, card and crypto deposits are coming in the payments phase." />} />
+            <Route path="/wallet" element={<Wallet />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="/referrals" element={<Referrals />} />
           </Route>
 
@@ -59,4 +62,5 @@ export default function App() {
     </BrowserRouter>
   );
 }
+
 

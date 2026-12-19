@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Home, TrendingUp, Bot, Briefcase, Wallet, Users, LogOut } from "lucide-react";
+import { Home, TrendingUp, Bot, Briefcase, Wallet, Users, LogOut, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 
@@ -37,7 +37,7 @@ export default function AppLayout({ tenant }) {
           {branding.logoUrl && <img src={branding.logoUrl} alt={name} />}
           <span>{name}</span>
         </div>
-        {NAV.map(({ to, label, icon: Icon }) => (
+        {[...NAV, ...(user.role !== "user" ? [{ to: "/admin", label: "Admin", icon: ShieldCheck }] : [])].map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} className={({ isActive }) => "nav-link" + (isActive ? " active" : "")}>
             <Icon size={20} />
             <span>{label}</span>
@@ -66,3 +66,4 @@ export default function AppLayout({ tenant }) {
     </div>
   );
 }
+
