@@ -15,6 +15,10 @@ import hookRoutes from "./modules/payments/hooks.js";
 import adminRoutes from "./modules/admin/routes.js";
 import securityRoutes from "./modules/security/routes.js";
 import profileRoutes from "./modules/profile/routes.js";
+import legalRoutes from "./modules/legal/routes.js";
+import siteRoutes from "./modules/site/routes.js";
+import privacyRoutes from "./modules/privacy/routes.js";
+import { seedLegal } from "./modules/legal/service.js";
 import { registerSettlement } from "./modules/contracts/settlement.js";
 import { startTicker } from "./services/ticker.js";
 
@@ -35,6 +39,7 @@ app.use("/api/auth/login", limiter(15 * 60_000, 30));
 app.use("/api/auth/signup", limiter(60 * 60_000, 20));
 app.use("/api/auth/2fa", limiter(15 * 60_000, 30));
 app.use("/api/security", limiter(15 * 60_000, 30));
+app.use("/api/privacy", limiter(15 * 60_000, 20));
 app.use("/api/payments/deposits", limiter(60_000, 10));
 app.use("/api/payments/withdrawals", limiter(60_000, 5));
 
@@ -43,6 +48,9 @@ app.use("/api/tenant", tenantRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/security", securityRoutes);
+app.use("/api/legal", legalRoutes);
+app.use("/api/site", siteRoutes);
+app.use("/api/privacy", privacyRoutes);
 app.use("/api/wallet", walletRoutes);
 app.use("/api/markets", marketRoutes);
 app.use("/api/contracts", contractRoutes);
@@ -56,8 +64,15 @@ app.use((err, req, res, next) => {
 });
 
 const server = http.createServer(app);
+await seedLegal();
 registerSettlement();
 await startTicker(server);
 
 const port = process.env.PORT || 4000;
 server.listen(port, () => console.log(`API running on http://localhost:${port}`));
+
+
+
+
+
+

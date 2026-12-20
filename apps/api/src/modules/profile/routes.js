@@ -2,6 +2,8 @@ import { Router } from "express";
 import { pool } from "../../db/index.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { audit } from "../../lib/audit.js";
+import { COUNTRY_CODES } from "@platform/engine";
+import { countryAllowed } from "../legal/policy.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -64,7 +66,8 @@ router.patch("/", async (req, res, next) => {
     if (country !== undefined) {
       lockCheck();
       const c = String(country).toUpperCase();
-      if (c && !/^[A-Z]{2}$/.test(c)) throw bad("Invalid country");
+      if (c && !COUNTRY_CODES.includes(c)) throw bad("Invalid country");
+      if (c && !countryAllowed(req.tenant.settings, c)) throw bad("Our services are not available in that country.");
       add("country", c || null);
     }
     if (dateOfBirth !== undefined) {
@@ -91,3 +94,5 @@ router.patch("/", async (req, res, next) => {
 });
 
 export default router;
+
+

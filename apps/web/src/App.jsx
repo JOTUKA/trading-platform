@@ -13,7 +13,9 @@ import Referrals from "./pages/Referrals";
 import Wallet from "./pages/Wallet";
 import Admin from "./pages/Admin";
 import Profile from "./pages/Profile";
+import Legal from "./pages/Legal";
 import ComingSoon from "./pages/ComingSoon";
+import { siteRoutes } from "./site/routes";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -53,17 +55,16 @@ export default function App() {
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/bots" element={<ComingSoon title="Bots" text="The bot marketplace is coming soon." />} />
             <Route path="/wallet" element={<Wallet />} />
+            <Route path="/referrals" element={<Referrals />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/profile" element={<Profile />} />
-            <Route path="/referrals" element={<Referrals />} />
           </Route>
 
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          {siteRoutes(tenant)}
+          <Route path="/legal/:slug" element={<Legal tenant={tenant} />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>
   );
 }
-
-
-

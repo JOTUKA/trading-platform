@@ -8,6 +8,9 @@ import { requireAuth } from "../../middleware/auth.js";
 import { requireHuman } from "../../middleware/human.js";
 import { audit } from "../../lib/audit.js";
 import { checkSecondFactor } from "../security/service.js";
+import { COUNTRY_CODES } from "@platform/engine";
+import { countryAllowed, ipCountry } from "../legal/policy.js";
+import { recordConsents } from "../legal/service.js";
 
 const router = Router();
 const google = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -83,13 +86,22 @@ async function finishLogin(req, res, user, method) {
 
 router.post("/signup", requireHuman, async (req, res, next) => {
   try {
-    const { email, password, fullName, ref } = req.body || {};
+    const { email, password, fullName, ref, country, acceptTerms, confirm18 } = req.body || {};
     const clean = String(email || "").trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(clean)) return res.status(400).json({ error: "Valid email required" });
     if (!password || password.length < 8) return res.status(400).json({ error: "Password must be at least 8 characters" });
+    const cc = String(country || "").toUpperCase();
+    if (!COUNTRY_CODES.includes(cc)) return res.status(400).json({ error: "Please select your country" });
+    if (!countryAllowed(req.tenant.settings, cc)) return res.status(403).json({ error: "Sorry, our services are not available in your country." });
+    const ipc = ipCountry(req);
+    if (ipc && !countryAllowed(req.tenant.settings, ipc)) return res.status(403).json({ error: "Sorry, our services are not available in your location." });
+    if (acceptTerms !== true || confirm18 !== true) return res.status(400).json({ error: "You must confirm you are 18 or older and accept the legal terms" });
 
     const hash = await bcrypt.hash(password, 12);
     const user = await createUser(req.tenant.id, { email: clean, fullName, passwordHash: hash, refCode: ref });
+    await pool.query("UPDATE users SET country=$2 WHERE id=$1", [user.id, cc]);
+    user.country = cc;
+    await recordConsents(req, req.tenant, user.id);
     await audit(req, "signup", { userId: user.id });
     res.status(201).json({ token: sign(user), user: publicUser(user) });
   } catch (e) {
@@ -189,3 +201,7 @@ router.get("/me", requireAuth, async (req, res, next) => {
 });
 
 export default router;
+
+
+
+
