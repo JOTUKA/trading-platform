@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 
-export const fmt = (n) => new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+export const fmt = (n) =>
+  new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+export const fmtX = (n) => `${Number(n).toFixed(2)}x`;
 
 export function usePageMeta(title, description) {
   useEffect(() => {
@@ -14,18 +16,22 @@ export function usePageMeta(title, description) {
       document.head.appendChild(m);
     }
     if (description) m.content = description;
-    return () => { document.title = prev; };
+    return () => {
+      document.title = prev;
+    };
   }, [title, description]);
 }
 
-export const Container = ({ children, className = "" }) => <div className={`container ${className}`}>{children}</div>;
+export const Container = ({ children, className = "" }) => (
+  <div className={`bd-container ${className}`}>{children}</div>
+);
 
 export function PageHero({ title, subtitle }) {
   return (
-    <section className="page-hero">
+    <section className="bd-pagehero">
       <Container>
         <h1>{title}</h1>
-        {subtitle && <p className="lead">{subtitle}</p>}
+        {subtitle && <p>{subtitle}</p>}
       </Container>
     </section>
   );
@@ -33,10 +39,10 @@ export function PageHero({ title, subtitle }) {
 
 export function Section({ title, subtitle, children, tone, id }) {
   return (
-    <section className={`section${tone === "alt" ? " alt" : ""}`} id={id}>
+    <section className={`bd-section${tone === "alt" ? " alt" : ""}`} id={id}>
       <Container>
-        {title && <h2 className="section-h">{title}</h2>}
-        {subtitle && <p className="section-sub">{subtitle}</p>}
+        {title && <h2 className="bd-h2">{title}</h2>}
+        {subtitle && <p className="bd-sub">{subtitle}</p>}
         {children}
       </Container>
     </section>
@@ -45,7 +51,7 @@ export function Section({ title, subtitle, children, tone, id }) {
 
 export function FAQ({ items }) {
   return (
-    <div className="faq">
+    <div className="bd-faq">
       {items.map(([q, a]) => (
         <details key={q}>
           <summary>{q}</summary>
@@ -58,24 +64,30 @@ export function FAQ({ items }) {
 
 export function RiskBand() {
   return (
-    <section className="risk-band">
+    <section className="bd-risk">
       <Container>
-        <strong>Risk warning:</strong> Trading synthetic indices carries a high risk of losing your entire stake, and most users lose money.
-        Payouts include a built-in margin, so repeated trading loses money on average. Only trade with money you can afford to lose.
-        You must be 18 or older. <Link to="/legal/risk">Read the full Risk Disclosure</Link>.
+        <strong>Risk warning:</strong> Trading carries a high risk of losing your entire stake, and most users lose money. Payouts include
+        a built-in margin. Only trade with money you can afford to lose. You must be 18 or older.{" "}
+        <Link to="/legal/risk">Read the Risk Disclosure</Link>.
       </Container>
     </section>
   );
 }
 
-export function CtaBand({ title = "Ready to take a look?", text = "Create an account in a few minutes. You decide if and when to deposit." }) {
+export function CtaBand({ title = "Open an account", text = "It takes a few minutes. You decide if and when to deposit.", to = "/signup", label = "Create account" }) {
   return (
-    <section className="cta-band">
+    <section className="bd-ctaband">
       <Container>
-        <h2>{title}</h2>
-        <p>{text}</p>
-        <Link className="s-btn big accent" to="/signup">Create account</Link>
+        <div>
+          <h2>{title}</h2>
+          <p>{text}</p>
+        </div>
+        <Link className="bd-btn big light" to={to}>{label}</Link>
       </Container>
     </section>
   );
 }
+
+export const Tag = ({ status }) => (
+  <span className={`bd-tag ${status === "live" ? "live" : "soon"}`}>{status === "live" ? "Live" : "Soon"}</span>
+);

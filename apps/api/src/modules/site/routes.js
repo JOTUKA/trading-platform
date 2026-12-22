@@ -6,11 +6,19 @@ import { paymentSettings } from "../payments/service.js";
 const router = Router();
 
 const DEFAULT_CONTENT = {
-  heroTitle: "Trade synthetic indices around the clock",
-  heroSubtitle: "Pick a market, predict the last digit and see your result in seconds. Fund your account with M-Pesa.",
+  heroTitle: "Trade volatility indices around the clock",
+  heroSubtitle: "Predict the last digit, see the result in seconds, and fund your account with M-Pesa.",
   whatsapp: "",
   phone: "",
 };
+
+const DEFAULT_CATEGORIES = [
+  { id: "synthetic", name: "Synthetic indices", text: "Volatility indices that run around the clock. Predict the last digit and see the result in seconds.", status: "live" },
+  { id: "forex", name: "Forex pairs", text: "Major, minor and exotic currency pairs such as EUR/USD and GBP/JPY.", status: "soon" },
+  { id: "commodities", name: "Gold and commodities", text: "Gold, silver, oil and natural gas.", status: "soon" },
+  { id: "stocks", name: "Stocks", text: "Shares in leading global companies.", status: "soon" },
+  { id: "futures", name: "Futures", text: "Index and commodity futures.", status: "soon" },
+];
 
 router.get("/", (req, res) => {
   const s = req.tenant.settings || {};
@@ -19,7 +27,7 @@ router.get("/", (req, res) => {
   const l = s.legal || {};
   const currency = s.currency || "USD";
 
-  // payout per 1 staked, computed from the same rules the trading engine uses
+  // payout per 1 staked, from the same rules the trading engine uses
   const mult = (type, b) => quotePayout(type, b, 100, houseEdge) / 100;
   const contracts = Object.entries(CONTRACT_TYPES).map(([type, def]) => {
     const ms = [];
@@ -29,11 +37,8 @@ router.get("/", (req, res) => {
   });
 
   const level1 = Number(((s.referralRate ?? 0) * houseEdge * 100).toFixed(3));
-  const paymentMethods = s.paymentMethods || [
+  const allMethods = s.paymentMethods || [
     { id: "mpesa", name: "M-Pesa", region: "Kenya", status: "live", deposit: `${pay.minDeposit} - ${pay.maxDeposit}`, withdrawal: `from ${pay.minWithdrawal}`, depositTime: "On M-Pesa confirmation", withdrawalTime: "Reviewed before payout" },
-    { id: "bank", name: "Bank transfer", region: "By country", status: "soon", deposit: "-", withdrawal: "-", depositTime: "-", withdrawalTime: "-" },
-    { id: "crypto", name: "Cryptocurrency", region: "Worldwide", status: "soon", deposit: "-", withdrawal: "-", depositTime: "-", withdrawalTime: "-" },
-    { id: "card", name: "Visa / Mastercard", region: "By country", status: "soon", deposit: "-", withdrawal: "-", depositTime: "-", withdrawalTime: "-" },
   ];
 
   res.json({
@@ -43,9 +48,11 @@ router.get("/", (req, res) => {
     limits: { minDeposit: pay.minDeposit, maxDeposit: pay.maxDeposit, minWithdrawal: pay.minWithdrawal, minStake, maxStake, houseEdge, currency },
     contracts,
     markets: SYMBOLS.map(({ symbol, name, vol }) => ({ symbol, name, vol })),
-    paymentMethods,
+    categories: s.marketCategories || DEFAULT_CATEGORIES,
+    bots: [],
+    paymentMethods: allMethods.filter((m) => m.status === "live"),
     referral: { levels: Math.min(Math.max(s.referralLevels ?? 1, 0), 2), level1Percent: level1, level2Percent: Number((level1 / 2).toFixed(3)) },
-    company: { name: l.companyName || "", address: l.companyAddress || "", supportEmail: l.supportEmail || "", license: l.licenseDetails || "" },
+    company: { name: l.companyName || "", address: l.companyAddress || "", supportEmail: l.supportEmail || "" },
   });
 });
 

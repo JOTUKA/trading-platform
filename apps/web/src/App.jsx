@@ -53,7 +53,7 @@ export default function App() {
             <Route path="/dashboard" element={<Home />} />
             <Route path="/trade" element={<Trade />} />
             <Route path="/portfolio" element={<Portfolio />} />
-            <Route path="/bots" element={<ComingSoon title="Bots" text="The bot marketplace is coming soon." />} />
+            <Route path="/bots" element={<ComingSoon title="Bots"  />} />
             <Route path="/wallet" element={<Wallet />} />
             <Route path="/referrals" element={<Referrals />} />
             <Route path="/admin" element={<Admin />} />

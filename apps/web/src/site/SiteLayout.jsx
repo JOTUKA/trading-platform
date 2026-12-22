@@ -5,14 +5,6 @@ import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import "./site.css";
 
-const NAV = [["/markets", "Markets"], ["/trading", "Trading"], ["/payments", "Payments"], ["/bots", "Bots"], ["/partners", "Partners"], ["/help", "Help"]];
-const COLS = [
-  ["Trade", [["/markets", "Markets"], ["/trading", "Contract types"], ["/bots", "Bots"], ["/fairness", "Fairness"]]],
-  ["Company", [["/about", "About us"], ["/security", "Security"], ["/partners", "Partners"], ["/contact", "Contact"]]],
-  ["Support", [["/help", "Help centre"], ["/payments", "Payment methods"], ["/legal/responsible", "Responsible trading"]]],
-  ["Legal", [["/legal/terms", "Terms and conditions"], ["/legal/privacy", "Privacy policy"], ["/legal/risk", "Risk disclosure"]]],
-];
-
 export default function SiteLayout({ tenant }) {
   const { user } = useAuth();
   const [site, setSite] = useState(null);
@@ -20,63 +12,91 @@ export default function SiteLayout({ tenant }) {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
 
-  useEffect(() => { api("/site").then(setSite).catch((e) => setErr(e.message)); }, []);
-  useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [loc.pathname]);
+  useEffect(() => {
+    api("/site").then(setSite).catch((e) => setErr(e.message));
+  }, []);
+  useEffect(() => {
+    setOpen(false);
+    window.scrollTo(0, 0);
+  }, [loc.pathname]);
 
   const { name, branding } = tenant;
-  const cta = user ? (
-    <Link className="s-btn" to="/dashboard">Dashboard</Link>
-  ) : (
-    <>
-      <Link className="s-link" to="/login">Log in</Link>
-      <Link className="s-btn" to="/signup">Sign up</Link>
-    </>
-  );
+  const hasBots = !!(site && site.bots && site.bots.length);
+
+  const nav = [
+    ["/markets", "Markets"],
+    ...(hasBots ? [["/trading-bots", "Bots"]] : []),
+    ["/payments", "Payments"],
+    ["/partners", "Partners"],
+    ["/help", "Help"],
+  ];
+  const cols = [
+    ["Trade", [["/markets", "Markets"], ...(hasBots ? [["/trading-bots", "Trading bots"]] : []), ["/payments", "Payments"]]],
+    ["Company", [["/about", "About us"], ["/security", "Security"], ["/partners", "Partners"], ["/contact", "Contact"]]],
+    ["Support", [["/help", "Help centre"], ["/legal/responsible", "Responsible trading"]]],
+    ["Legal", [["/legal/terms", "Terms and conditions"], ["/legal/privacy", "Privacy policy"], ["/legal/risk", "Risk disclosure"]]],
+  ];
 
   return (
-    <div className="site">
-      <header className="site-nav">
-        <div className="container nav-inner">
-          <Link to="/" className="nav-brand">
-            {branding.logoUrl && <img src={branding.logoUrl} alt={name} />}
+    <div className="bd">
+      <header className="bd-nav">
+        <div className="bd-container bd-nav-inner">
+          <Link to="/" className="bd-brand">
+            {branding.logoUrl && <img src={branding.logoUrl} alt="" />}
             <span>{name}</span>
           </Link>
-          <nav className={`nav-links${open ? " open" : ""}`}>
-            {NAV.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
+          <nav className={`bd-links${open ? " open" : ""}`} aria-label="Main">
+            {nav.map(([to, label]) => (
+              <NavLink key={to} to={to} className={({ isActive }) => (isActive ? "active" : "")}>{label}</NavLink>
+            ))}
           </nav>
-          <div className="nav-cta">{cta}</div>
-          <button className="nav-toggle" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X size={24} /> : <Menu size={24} />}</button>
+          <div className="bd-cta">
+            {user ? (
+              <Link className="bd-btn small" to="/dashboard">Dashboard</Link>
+            ) : (
+              <>
+                <Link className="bd-link" to="/login">Log in</Link>
+                <Link className="bd-btn small" to="/signup">Sign up</Link>
+              </>
+            )}
+          </div>
+          <button className="bd-toggle" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
+            {open ? <X size={24} /> : <Menu size={24} />}
+          </button>
         </div>
       </header>
 
       <main>
-        {site ? <Outlet context={{ site, tenant }} /> : <div className="container" style={{ padding: "80px 20px" }}>{err || "Loading..."}</div>}
+        {site ? (
+          <Outlet context={{ site, tenant }} />
+        ) : (
+          <div className="bd-container" style={{ padding: "90px 22px" }}>{err || "Loading..."}</div>
+        )}
       </main>
 
-      <footer className="site-footer">
-        <div className="container">
-          <div className="foot-grid">
+      <footer className="bd-footer">
+        <div className="bd-container">
+          <div className="bd-foot-grid">
             <div>
-              <div className="nav-brand" style={{ color: "#fff", marginBottom: 12 }}>
-                {branding.logoUrl && <img src={branding.logoUrl} alt={name} />}
+              <div className="bd-brand" style={{ color: "#fff", marginBottom: 12 }}>
+                {branding.logoUrl && <img src={branding.logoUrl} alt="" />}
                 <span>{name}</span>
               </div>
-              <p style={{ fontSize: 14, lineHeight: 1.7 }}>Trade synthetic indices with clear payouts, M-Pesa deposits and verifiable prices.</p>
+              <p>Trade volatility indices around the clock, with clear payouts and limits you control.</p>
             </div>
-            {COLS.map(([h, links]) => (
+            {cols.map(([h, links]) => (
               <div key={h}>
                 <h4>{h}</h4>
                 {links.map(([to, label]) => <Link key={to} to={to}>{label}</Link>)}
               </div>
             ))}
           </div>
-          <div className="foot-risk">
-            <p><strong>Risk warning:</strong> Trading synthetic indices carries a high risk of losing your entire stake, and most users lose money. Payouts include a built-in margin. Only trade with money you can afford to lose. 18+ only. Services are not available in all countries. See the <Link to="/legal/risk" style={{ display: "inline", textDecoration: "underline" }}>Risk Disclosure</Link>.</p>
-            {site && (
-              <p style={{ marginTop: 10 }}>
-                &copy; {new Date().getFullYear()} {site.company.name || name}. {site.company.license}
-              </p>
-            )}
+          <div className="bd-foot-risk">
+            <p>
+              Trading carries a high risk of losing your entire stake, and most users lose money. Only trade with money you can afford to lose.
+              18+ only. Services are not available in all countries.
+            </p>
+            <p style={{ marginTop: 10 }}>&copy; {new Date().getFullYear()} {(site && site.company.name) || name}</p>
           </div>
         </div>
       </footer>
